@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Reference Firestore Security Rules for PayMint (project: techsupport-fd451).
+// Deploy these rules in your Firebase Console -> Firestore Database -> Rules,
+// and review/harden role claims before sharing the app broadly.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isValidCommissionRate(rate) {
+      return rate is number && rate >= 0 && rate <= 25;
+    }
+
+    function isValidAmount(amount) {
+      return amount is number && amount > 0 && amount <= 100000;
+    }
+
+    // Public read-only health document used by the connection indicator
+    match /paymint_meta/health {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Operator commission slabs: signed-in users can read, admins can update
+    match /operator_commissions/{operatorId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin()
+        && isValidCommissionRate(request.resource.data.commissionRate);
+      allow delete: if isAdmin();
+    }
+
+    // Retailer profiles: owner or admin can read; admin can change status/balance
+    match /retailers/{retailerId} {
+      allow read: if isSignedIn() && (request.auth.uid == retailerId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == retailerId;
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && request.auth.uid == retailerId
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.walletBalance == resource.data.walletBalance);
+      allow delete: if isAdmin();
+    }
+
+    // Recharge transactions: immutable history except admin status overrides
+    match /transactions/{txnId} {
+      allow read: if isSignedIn()
+        && (resource.data.retailerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.resource.data.retailerId == request.auth.uid
+        && isValidAmount(request.resource.data.amount)
+        && request.resource.data.status in ['success', 'pending', 'failed'];
+      allow update: if isAdmin()
+        && request.resource.data.status in ['success', 'pending', 'failed'];
+      allow delete: if false;
+    }
+
+    // Wallet ledger entries: append-only
+    match /wallet_ledger/{entryId} {
+      allow read: if isSignedIn()
+        && (resource.data.retailerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && (request.resource.data.retailerId == request.auth.uid || isAdmin())
+        && isValidAmount(request.resource.data.amount);
+      allow update, delete: if false;
+    }
+  }
+}
