@@ -2,6 +2,7 @@ import { Plus, ArrowUpRight, RotateCw } from 'lucide-react';
 import type { Operator, QuickRepeatItem, Retailer } from '../types';
 import { formatCurrency, formatDecimalCurrency } from '../utils/rechargeLogic';
 import { BrandBadge } from './BrandBadge';
+import walletSurfaceImg from '../assets/images/indigo_wallet_surface_1797858973726.jpg';
 
 interface HeroDashboardProps {
   retailer: Retailer;
@@ -12,7 +13,7 @@ interface HeroDashboardProps {
   onOpenCommission: () => void;
 }
 
-const WALLET_SURFACE = '/src/assets/images/indigo_wallet_surface_1797858973726.jpg';
+const WALLET_SURFACE = walletSurfaceImg;
 
 export function HeroDashboard({
   retailer,

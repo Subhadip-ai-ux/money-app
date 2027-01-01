@@ -12,6 +12,7 @@ import {
 import type { FirebaseSyncStatus } from '../lib/firebase';
 import type { Retailer } from '../types';
 import { formatCurrency } from '../utils/rechargeLogic';
+import retailerAvatarImg from '../assets/images/retailer_profile_avatar_1797858975695.jpg';
 
 interface ProfileViewProps {
   retailer: Retailer;
@@ -23,7 +24,7 @@ interface ProfileViewProps {
   onRecheckFirebase: () => void;
 }
 
-const AVATAR_SRC = '/src/assets/images/retailer_profile_avatar_1797858975695.jpg';
+const AVATAR_SRC = retailerAvatarImg;
 
 export function ProfileView({
   retailer,
